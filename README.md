@@ -1,56 +1,69 @@
-﻿# EventFlow × DropX Admin
+﻿# EventFlow（群策智行）· ClubFlow DropX
 
-校园活动智能运营平台 **EventFlow** 的 Next.js 壳层，基于 [DropX Admin](https://themewagon.com/themes/dropx-admin/)（DataDropX / ThemeWagon）布局，对接 Python Agent / 校验逻辑。
+高校校园活动智能运营平台：**建活动 → 写策划 → 排执行 → 做宣传 → 做复盘**。
 
-> **正式参赛请提交同级目录 `G_ClubFlow`（Streamlit）**。本目录是外观原型 / 加分演示，不替代赛题约定的 Python + Streamlit 主交付。
+前端为 Next.js 16 + React 19 + Tailwind CSS v4（UI 壳层基于 [DropX Admin](https://datadropx.net)，按许可保留 DataDropX 署名）；后端为 FastAPI + SQLite；文档智能体直连 DeepSeek（默认 `deepseek-flash`）。
 
-页脚保留 **Designed & developed by DataDropX · Distributed by ThemeWagon** 署名（许可证要求）。
+## 在线演示（评委可直接打开）
 
-## 目录
+- 工作台：http://81.71.45.192/
+- 健康检查：http://81.71.45.192/api/health
+
+部署于腾讯云轻量应用服务器（Lighthouse），`systemd` 常驻 + 定时健康巡检，无需 `sharecode`，不依赖本机开机。
+
+## 仓库结构
 
 | 路径 | 说明 |
 | --- | --- |
-| `G_ClubFlow/` | **正式提交**：Streamlit 工作台 |
-| `G_ClubFlow_Streamlit_Saved/` | Streamlit 备份 |
-| `G_ClubFlow_DropX/` | 本目录：EventFlow DropX 前端 + FastAPI 后端（原型） |
+| `app/(admin)/workspace/` | 工作台页面（概览 / 策划 / 执行 / 宣传 / 复盘） |
+| `backend/` | FastAPI、Agent、策划案解析、SQLite |
+| `backend/prompts/` | 策划 / 宣传 / 复盘提示词 |
+| `components/` | UI 与工作台组件 |
+| `deploy/` | Lighthouse 安装、启动网关、健康巡检脚本 |
+| `lib/api.ts` | 前端 API 客户端（24 个接口） |
 
-## 启动
+## 本地运行
 
-### 1. Python API（8000）
+### 1. 后端（8000）
 
-```bat
+```bash
 cd backend
 python -m venv .venv
-.\.venv\Scripts\pip install -r requirements-api.txt
-copy .env.example .env
-REM 编辑 .env 填入 DEEPSEEK_API_KEY（可选；活动管理可不配）
-.\.venv\Scripts\python -m uvicorn api:app --host 127.0.0.1 --port 8000 --reload
+# Windows: .\.venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
+pip install -r requirements-api.txt
+cp .env.example .env   # 编辑填入 DEEPSEEK_API_KEY（可选；无 Key 时 CRUD 仍可用）
+uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
-### 2. Next.js（3000）
+### 2. 前端（3000）
 
-```bat
-npm install
-npm run dev
+```bash
+# 需 Node.js >= 20
+yarn install   # 或 npm install
+yarn dev       # 或 npm run dev
 ```
 
 打开 http://127.0.0.1:3000 → 自动进入 `/workspace`。
 
-侧栏 **DropX 预览** 分组仍保留原模板 `/dashboard` 等页面，便于和官方预览逐页对照。
+### 环境变量
 
-## 路由
+- 前端：`NEXT_PUBLIC_CLUBFLOW_API_URL`（默认 `http://127.0.0.1:8000`；同源网关部署时可留空）
+- 后端：见 `backend/.env.example`（`DEEPSEEK_*`、`CLUBFLOW_DB_PATH`、`CLUBFLOW_CORS_ORIGINS`）
 
-- `/workspace` 工作台首页
-- `/workspace/new` 新建活动
-- `/workspace/overview` 活动概览
-- `/workspace/plan` 智能策划
-- `/workspace/execution` 执行管理
-- `/workspace/publicity` 宣传运营
-- `/workspace/review` 活动复盘
-- `/dashboard` … DropX 原预览页
+**请勿将含真实密钥的 `.env` 提交到仓库。**
 
-## 环境
+## 生产部署（Lighthouse）
 
-- Node ≥ 20
-- `NEXT_PUBLIC_CLUBFLOW_API_URL` 默认 `http://127.0.0.1:8000`
-- 后端 `DEEPSEEK_*` 与 Streamlit 版相同
+```bash
+bash deploy/install.sh
+sudo PORT=80 bash deploy/start.sh
+# 或使用 systemd 单元 clubflow（见参赛部署记录）
+```
+
+- `deploy/gateway.mjs`：单端口反代，`/api/*` → FastAPI，其余 → Next.js  
+- `deploy/healthcheck.sh`：定时探测 `/api/health`，失败则重启服务  
+
+## 许可证
+
+DropX Admin 壳层遵循 DropX Admin License：保留页脚 DataDropX 署名。业务逻辑与 Agent 提示词由本团队编写。
